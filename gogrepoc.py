@@ -38,6 +38,7 @@ import logging.handlers
 import ctypes
 import requests 
 import re
+import json
 #import OpenSSL
 import platform
 import locale
@@ -238,6 +239,14 @@ DEFAULT_LANG_LIST = [sysLang]
 
 #if DEFAULT_FALLBACK_LANG not in DEFAULT_LANG_LIST:
 #    DEFAULT_LANG_LIST.push(DEFAULT_FALLBACK_LANG)
+
+# JSON Config
+try:
+    with open('game_config.json', 'r') as f:
+        game_config = json.load(f)
+except:
+    print('Failed to load game_config, proceeding with empty config')
+    game_config = {}
 
 # These file types don't have md5 data from GOG
 SKIP_MD5_FILE_EXT = ['.txt', '.zip',''] #Removed tar.gz as it can have md5s and is actually parsed as .gz so wasn't working
@@ -2532,6 +2541,12 @@ def cmd_download(savedir, skipextras,skipids, dryrun, ids,os_list, lang_list,ski
         downloadItems = [item for item in items if item.title not in skipids and str(item.id) not in skipids]
         items = downloadItems
 
+    # filter out items not in the game_config
+    if not ids and not skipids and len(game_config) > 0:
+        game_config_set = set(game_config.keys())
+        items = [item for item in items if item.title in game_config_set]
+
+    # TODO: combine skipfiles with blacklist from config
     if skipfiles:
         formattedSkipFiles = "'" + "', '".join(skipfiles) + "'"
         info("skipping files that match: {%s}" % formattedSkipFiles)
