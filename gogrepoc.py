@@ -2546,9 +2546,13 @@ def cmd_download(savedir, skipextras,skipids, dryrun, ids,os_list, lang_list,ski
         game_config_set = set(game_config.keys())
         items = [item for item in items if item.title in game_config_set]
 
-    # TODO: combine skipfiles with blacklist from config
-    if skipfiles:
-        formattedSkipFiles = "'" + "', '".join(skipfiles) + "'"
+    configBlacklists = []
+    for value in game_config.values():
+        configBlacklists.extend(value.get("blacklist", []))
+    print('configb', configBlacklists)
+    combinedSkipFiles = skipfiles + configBlacklists
+    if combinedSkipFiles:
+        formattedSkipFiles = "'" + "', '".join(combinedSkipFiles) + "'"
         info("skipping files that match: {%s}" % formattedSkipFiles)
         
     if not items:
@@ -2951,7 +2955,7 @@ def cmd_download(savedir, skipextras,skipids, dryrun, ids,os_list, lang_list,ski
             except AttributeError:
                 game_item.old_updated = None
                 
-            skipfile_skip = check_skip_file(game_item.name, skipfiles)
+            skipfile_skip = check_skip_file(game_item.name, combinedSkipFiles)
             if skipfile_skip:
                 info('     skip       %s (matches "%s")' % (game_item.name, skipfile_skip))
                 continue
